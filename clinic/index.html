@@ -48,6 +48,7 @@
     font-weight:600;font-family:inherit;cursor:pointer}
   form button:disabled{opacity:.45;cursor:default}
   footer{max-width:470px;color:#5f7286;font-size:11.5px;line-height:1.7;text-align:center}
+  .lat{margin:0;text-align:center;font-size:11.5px;color:#4f6376}
   .hidden{display:none!important}
 </style>
 </head>
@@ -65,6 +66,7 @@
 
   <div id="log" class="log" aria-live="polite"></div>
 
+  <p id="lat" class="lat"></p>
   <form id="typeForm">
     <input id="text" type="text" placeholder="أو اكتب سؤالك هنا…" autocomplete="off" enterkeyhint="send">
     <button id="send" type="submit" disabled>ابعت</button>
@@ -152,11 +154,11 @@ const AGENT = {
   voice: params.get('voice') || 'Achird', // the voice in the recording Negm already heard
   language: 'ar-EG',                      // BCP-47: Egyptian Arabic accent conditioning
   temperature: 0.75,
-  vad: {                                  // telephone-style turn taking
+  vad: {                                  // telephone-style turn taking, tuned for speed
     startSensitivity: 'START_SENSITIVITY_HIGH',
-    endSensitivity: 'END_SENSITIVITY_LOW',
-    prefixPaddingMs: 250,
-    silenceDurationMs: 700
+    endSensitivity: 'END_SENSITIVITY_HIGH', // commit the turn as soon as the voice stops
+    prefixPaddingMs: 120,                   // just enough to keep the first syllable
+    silenceDurationMs: 350                  // dead air after a finished sentence
   }
 };
 
@@ -263,6 +265,7 @@ function stopPlayback() {
 
 function playPcm24k(b64) {
   if (!ctx) return;
+  noteFirstAudio();
   let bytes;
   try { bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch (e) { return; }
   const n = Math.floor(bytes.length / 2);
@@ -340,6 +343,7 @@ async function startMic() {
   micNode.onaudioprocess = (e) => {
     if (!ws || ws.readyState !== 1) return;
     sendAudio(e.inputBuffer.getChannelData(0).slice(0));
+    T.lastMicAt = performance.now();
   };
   micSource.connect(micNode);
   micNode.connect(muteGain);
@@ -357,12 +361,36 @@ function stopMic() {
 /* ---- live session ------------------------------------------ */
 let ws = null, inCall = false, botLine = null, meLine = null, authParam = 'access_token', authValue = null, gotSetup = false;
 
+/* --- latency probe: how long from the end of the question to the first sound --- */
+const T = { lastMicAt: 0, askAt: 0, runs: [], tokenMs: 0, setupMs: 0 };
+window.__lat = T;
+function markAsk() { T.askAt = performance.now(); T.gotAudio = false; }
+function noteFirstAudio() {
+  if (!T.askAt || T.gotAudio) return;
+  T.gotAudio = true;
+  const ms = Math.round(performance.now() - T.askAt);
+  T.runs.push(ms);
+  const el = document.getElementById('lat');
+  if (el) el.textContent = 'آخر رد: ' + ms + ' ms';
+  console.log('[latency] question-end to first audio:', ms, 'ms');
+}
+
+let tokenCache = null;
+function prefetchToken() {
+  fetch('/api/token', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => { if (d && d.token) tokenCache = { param: 'access_token', value: d.token, at: Date.now() }; })
+    .catch(() => {});
+}
+
 async function getAuth() {
   const q = params.get('key');
   if (q) return { param: 'key', value: q.trim() };
+  const t0 = performance.now();
   const r = await fetch('/api/token', { cache: 'no-store' });
   let d = {};
   try { d = await r.json(); } catch (e) {}
+  T.tokenMs = Math.round(performance.now() - t0);
   if (!r.ok || !d.token) {
     const why = d.error === 'no_key' ? 'no-key' : (d.error || 'token');
     throw new Error(why);
@@ -440,6 +468,7 @@ function handleMessage(raw) {
 
   if (sc.interrupted) { stopPlayback(); botLine = null; }
 
+  if (sc.interrupted) markAsk();
   if (sc.inputTranscription && sc.inputTranscription.text) {
     const t = sc.inputTranscription.text.trim();
     if (t) { if (!meLine) meLine = bubble(t, 'me'); else meLine.textContent = t; }
@@ -492,14 +521,21 @@ async function startCall() {
   callBtn.disabled = true;
   setStatus('بنجهز المكالمة…');
   try {
-    const auth = await getAuth();   // fresh token every call: they expire in minutes
+    /* the mic prompt must never delay the greeting: ask for the mic, connect anyway */
+    const micPromise = startMic().catch(() => null);
+    let auth = (tokenCache && Date.now() - tokenCache.at < 90000) ? tokenCache : null;
+    if (!auth) auth = await getAuth();
     authParam = auth.param;
     authValue = auth.value;
-    try { await startMic(); } catch (e) {
-      showBanner('الميكروفون مش متاح هنا. تقدر <b>تكتب سؤالك</b> تحت، والمساعد هيرد عليك بالصوت.');
-      setStatus('من غير ميكروفون. اكتب سؤالك تحت.', 'warn');
-    }
+    tokenCache = null;
+    prefetchToken();                 // have the next one ready for the next call
+    const tSetup = performance.now();
     await connect();
+    T.setupMs = Math.round(performance.now() - tSetup);
+    await micPromise;
+    if (!micStream) {
+      showBanner('الميكروفون مش متاح هنا. تقدر <b>تكتب سؤالك</b> تحت، والمساعد هيرد عليك بالصوت.');
+    }
     inCall = true;
     callBtn.disabled = false;
     callBtn.classList.add('live');
@@ -536,8 +572,11 @@ $('typeForm').addEventListener('submit', async (e) => {
   bubble(t, 'me');
   textEl.value = '';
   botLine = null;
+  markAsk();
   sendJson({ realtimeInput: { text: t } });
 });
+
+prefetchToken();
 
 /* iOS: resume audio when the tab comes back */
 document.addEventListener('visibilitychange', () => {
