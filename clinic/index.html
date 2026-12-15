@@ -386,7 +386,10 @@ function noteFirstAudio() {
   const ms = Math.round(performance.now() - T.askAt);
   T.runs.push(ms);
   const el = document.getElementById('lat');
-  if (el) el.textContent = 'آخر رد: ' + ms + ' ms';
+  if (el) {
+    const last = T.runs.slice(-3).join(' · ');
+    el.textContent = 'زمن الرد: ' + last + ' مللي ثانية';
+  }
   console.log('[latency] question-end to first audio:', ms, 'ms');
 }
 
