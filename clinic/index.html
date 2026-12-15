@@ -72,18 +72,16 @@
 </main>
 <footer id="foot">عرض تجريبي من the5vs. العيادة والأسعار والمواعيد كلها وهمية للعرض فقط، وليست عيادة حقيقية.</footer>
 
-<script src="config.js"></script>
 <script>
 /* ============================================================
    Clinic voice receptionist — Gemini Live, browser only.
    One page, one tap, Egyptian Arabic. No build step.
    ============================================================ */
 
-/* ---- key ---------------------------------------------------
-   The key lives in config.js as window.GEMINI_API_KEY, one constant
-   in one file, so it can be replaced without touching this page.
-   ?key= overrides for local testing only. */
-const KEY_CONST = 'window.GEMINI_API_KEY';
+/* ---- auth --------------------------------------------------
+   The API key never reaches this page. The page asks its own origin
+   for a short-lived Gemini Live token (/api/token) and connects with
+   that. ?key= is for local testing only. */
 
 /* ---- the clinics ------------------------------------------ */
 const CLINICS = {
@@ -357,14 +355,19 @@ function stopMic() {
 }
 
 /* ---- live session ------------------------------------------ */
-let ws = null, inCall = false, botLine = null, meLine = null, key = null, gotSetup = false;
+let ws = null, inCall = false, botLine = null, meLine = null, authParam = 'access_token', authValue = null, gotSetup = false;
 
-function loadKey() {
+async function getAuth() {
   const q = params.get('key');
-  if (q) return q.trim();
-  const k = String(window.GEMINI_API_KEY || '').trim();
-  if (k && !/^PLACEHOLDER/i.test(k)) return k;
-  return null;
+  if (q) return { param: 'key', value: q.trim() };
+  const r = await fetch('/api/token', { cache: 'no-store' });
+  let d = {};
+  try { d = await r.json(); } catch (e) {}
+  if (!r.ok || !d.token) {
+    const why = d.error === 'no_key' ? 'no-key' : (d.error || 'token');
+    throw new Error(why);
+  }
+  return { param: 'access_token', value: d.token };
 }
 
 function sendJson(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
@@ -455,7 +458,7 @@ function handleMessage(raw) {
 function connect(minimal) {
   return new Promise((resolve, reject) => {
     gotSetup = false;
-    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(key);
+    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?' + authParam + '=' + encodeURIComponent(authValue);
     ws = new WebSocket(url);
     ws.onopen = () => { sendJson(setupMessage(!!minimal)); resolve(); };
     ws.onmessage = (ev) => {
@@ -489,12 +492,9 @@ async function startCall() {
   callBtn.disabled = true;
   setStatus('بنجهز المكالمة…');
   try {
-    if (!key) key = await loadKey();
-    if (!key) {
-      setStatus('المفتاح مش متظبط على الصفحة دي.', 'err');
-      callBtn.disabled = false;
-      return;
-    }
+    const auth = await getAuth();   // fresh token every call: they expire in minutes
+    authParam = auth.param;
+    authValue = auth.value;
     try { await startMic(); } catch (e) {
       showBanner('الميكروفون مش متاح هنا. تقدر <b>تكتب سؤالك</b> تحت، والمساعد هيرد عليك بالصوت.');
       setStatus('من غير ميكروفون. اكتب سؤالك تحت.', 'warn');
@@ -510,7 +510,10 @@ async function startCall() {
   } catch (e) {
     callBtn.disabled = false;
     endUi();
-    setStatus('مش قادر أفتح المكالمة: ' + (e && e.message ? e.message : 'خطأ'), 'err');
+    const m = String(e && e.message || '');
+    if (m === 'no-key') setStatus('المكالمة مش متاحة دلوقتي: الخدمة مش متظبطة.', 'err');
+    else if (m === 'token') setStatus('المكالمة مش متاحة دلوقتي. جرب تاني بعد شوية.', 'err');
+    else setStatus('مش قادر أفتح المكالمة. جرب تاني.', 'err');
   }
 }
 
