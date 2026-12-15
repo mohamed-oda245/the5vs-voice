@@ -72,6 +72,7 @@
 </main>
 <footer id="foot">عرض تجريبي من the5vs. العيادة والأسعار والمواعيد كلها وهمية للعرض فقط، وليست عيادة حقيقية.</footer>
 
+<script src="config.js"></script>
 <script>
 /* ============================================================
    Clinic voice receptionist — Gemini Live, browser only.
@@ -79,9 +80,10 @@
    ============================================================ */
 
 /* ---- key ---------------------------------------------------
-   key.txt holds the API key and nothing else, so the key can be
-   replaced without touching this file. ?key= overrides for testing. */
-const KEY_FILE = 'key.txt';
+   The key lives in config.js as window.GEMINI_API_KEY, one constant
+   in one file, so it can be replaced without touching this page.
+   ?key= overrides for local testing only. */
+const KEY_CONST = 'window.GEMINI_API_KEY';
 
 /* ---- the clinics ------------------------------------------ */
 const CLINICS = {
@@ -357,16 +359,11 @@ function stopMic() {
 /* ---- live session ------------------------------------------ */
 let ws = null, inCall = false, botLine = null, meLine = null, key = null, gotSetup = false;
 
-async function loadKey() {
+function loadKey() {
   const q = params.get('key');
   if (q) return q.trim();
-  try {
-    const r = await fetch(KEY_FILE, { cache: 'no-store' });
-    if (r.ok) {
-      const t = (await r.text()).trim();
-      if (t && !/^PLACEHOLDER/.test(t)) return t;
-    }
-  } catch (e) {}
+  const k = String(window.GEMINI_API_KEY || '').trim();
+  if (k && !/^PLACEHOLDER/i.test(k)) return k;
   return null;
 }
 
