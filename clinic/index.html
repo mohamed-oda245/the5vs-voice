@@ -30,6 +30,12 @@
   @keyframes ring{0%{box-shadow:0 0 0 0 rgba(31,157,99,.45)}70%{box-shadow:0 0 0 22px rgba(31,157,99,0)}100%{box-shadow:0 0 0 0 rgba(31,157,99,0)}}
   .status{margin:0;text-align:center;font-size:13.5px;color:var(--dim);min-height:20px;line-height:1.5;max-width:340px}
   .status.warn{color:var(--amber)}.status.err{color:var(--red)}
+  .setup{display:flex;flex-direction:column;gap:9px;border:1px solid #2b3946;background:#0f161d;border-radius:15px;padding:13px}
+  .setup.hidden{display:none}
+  .setupText{margin:0;color:var(--dim);font-size:13px;line-height:1.65}
+  .setup input{flex:1;min-width:0;background:#0b1015;border:1px solid #2b3946;color:var(--txt);border-radius:12px;
+    padding:12px;font-size:14px;font-family:ui-monospace,Menlo,monospace;direction:ltr;text-align:left}
+  .setup button{border:0;background:var(--green);color:#fff;border-radius:12px;padding:0 16px;font-size:14px;font-weight:700;font-family:inherit}
   .banner{display:none;border:1px solid #4a3a1c;background:#241c0e;color:#ffd79a;border-radius:14px;
     padding:11px 13px;font-size:13.5px;line-height:1.6}
   .banner.show{display:block}
@@ -60,6 +66,15 @@
   <div class="stage">
     <button id="callBtn" class="orb" aria-label="ابدأ المكالمة">☎</button>
     <p id="status" class="status">جاهز.</p>
+  </div>
+
+  <div id="setup" class="setup hidden">
+    <p class="setupText">عشان تجرب المكالمة، الصق مفتاح Gemini هنا مرة واحدة. المفتاح بيتخزن على الجهاز ده بس، ومش بيتبعت لأي مكان غير جوجل.</p>
+    <div class="row">
+      <input id="keyInput" type="text" placeholder="Gemini API key" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="keySave" type="button">احفظ</button>
+    </div>
+    <p id="keyMsg" class="setupText"></p>
   </div>
 
   <div id="banner" class="banner"></div>
@@ -376,6 +391,18 @@ function noteFirstAudio() {
 }
 
 let tokenCache = null;
+
+function showSetup(msg) {
+  const box = document.getElementById('setup');
+  if (!box) return;
+  box.classList.remove('hidden');
+  if (msg) document.getElementById('keyMsg').textContent = msg;
+}
+function hideSetup() {
+  const box = document.getElementById('setup');
+  if (box) box.classList.add('hidden');
+}
+
 function prefetchToken() {
   fetch('/api/token', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
@@ -383,16 +410,24 @@ function prefetchToken() {
     .catch(() => {});
 }
 
+function storedKey() {
+  try { return (localStorage.getItem('gemini_key') || '').trim(); } catch (e) { return ''; }
+}
+
 async function getAuth() {
   const q = params.get('key');
   if (q) return { param: 'key', value: q.trim() };
+  if (tokenCache && Date.now() - tokenCache.at < 90000) return tokenCache;
+  const sk = storedKey();
   const t0 = performance.now();
   const r = await fetch('/api/token', { cache: 'no-store' });
   let d = {};
   try { d = await r.json(); } catch (e) {}
   T.tokenMs = Math.round(performance.now() - t0);
   if (!r.ok || !d.token) {
-    const why = d.error === 'no_key' ? 'no-key' : (d.error || 'token');
+    if (sk) return { param: 'key', value: sk };   // fall back to the key kept on this device
+    const why = d.error === 'no_key' ? 'no-key' : 'token';
+    showSetup(why === 'no-key' ? 'محتاج مفتاح Gemini عشان المكالمة تشتغل.' : '');
     throw new Error(why);
   }
   return { param: 'access_token', value: d.token };
@@ -576,7 +611,31 @@ $('typeForm').addEventListener('submit', async (e) => {
   sendJson({ realtimeInput: { text: t } });
 });
 
-prefetchToken();
+/* first run: is there a token route, or does the caller need to paste a key? */
+(async function boot() {
+  const before = tokenCache;
+  prefetchToken();
+  await new Promise((r) => setTimeout(r, 1200));
+  const tokenWorks = tokenCache && tokenCache !== before;
+  if (!tokenWorks && !storedKey()) {
+    showSetup('محتاج مفتاح Gemini عشان المكالمة تشتغل. بيتخزن على الجهاز ده بس.');
+  }
+})();
+
+(function wireKeyPanel() {
+  const save = document.getElementById('keySave');
+  const input = document.getElementById('keyInput');
+  const msg = document.getElementById('keyMsg');
+  if (!save) return;
+  save.addEventListener('click', () => {
+    const v = (input.value || '').trim();
+    if (v.length < 20) { msg.textContent = 'المفتاح قصير. اتأكد إنك لصقت المفتاح كامل.'; return; }
+    try { localStorage.setItem('gemini_key', v); } catch (e) {}
+    input.value = '';
+    hideSetup();
+    setStatus('المفتاح اتخزن. اضغط الزرار واتكلم.');
+  });
+})();
 
 /* iOS: resume audio when the tab comes back */
 document.addEventListener('visibilitychange', () => {
