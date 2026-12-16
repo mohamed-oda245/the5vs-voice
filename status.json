@@ -1,55 +1,62 @@
 {
-  "schema": 1,
-  "generated_at": "2026-12-16T05:15:00Z",
-  "generated_local": "2026-12-16 07:15 Cairo",
-  "summary": "The clinic demo page is live and scored, the voice twin is live, one marketplace bid went out this morning, and the security incident is closed apart from a confirmation still owed by Google.",
-  "read_this_first": "This file is rewritten about once an hour from what has been checked, not from plans. Say what it says, including what is blocked and what is waiting on his decision. If something is not in here, say you do not know.",
+  "generated_at": "2026-12-16T07:15:00+02:00",
+  "note": "حالة شغل محمد — ملف عام، بيتحدث كل ساعة من حاجات اتأكدنا منها. مفيش بيانات عملاء ولا مفاتيح ولا أسعار.",
   "lanes": [
     {
-      "name": "Clinic demo, the WhatsApp voice receptionist",
-      "state": "Live and scored",
-      "done": "Page is live at the5vs-clinic-app.vercel.app/clinic/ and answers with no key prompt. Suite run: 46 scenarios on the deployed page, then a hostile tier of 74 scored turns. Latency median 456 ms, p95 676 ms.",
-      "blocked_on": "Nothing external",
-      "open": "Three scores are still under 9.5: Egyptian naturalness 9.2 because gender agreement slips in two of 74 turns, latency 9.4 because two turns passed three seconds, booking 9.4 because a short phone number was accepted instead of queried. The fixes are written and small, and the re-run has not happened yet."
+      "lane": "العيادات",
+      "state": "ديمو مساعد صوتي مبني ومختبر على الصفحة نفسها: 46 سيناريو، وبعدهم 74 سؤال في وضع الضغط. المتوسط 456 مللي ثانية. تلات حاجات لسه تحت 9.5: الطبيعية المصرية 9.2، الاستجابة 9.4، الحجز 9.4. الإصلاحات مكتوبة وصغيرة ولسه ما اتعملتش. مستني قرار الاستضافة."
     },
     {
-      "name": "Voice twin, the page he talks to at /me/",
-      "state": "Live",
-      "done": "The twin answers calls at the5vs-clinic-app.vercel.app/me/",
-      "blocked_on": "It does not yet read this file. The live page makes no request for it, so until that is wired the twin still cannot say where the work stands.",
-      "open": "Wiring the status read into the twin's session start."
+      "lane": "العقارات",
+      "state": "صفحات ديمو لكل مكتب جاهزة من ديسمبر."
     },
     {
-      "name": "Marketplace work, Khamsat and Nafezly",
-      "state": "Active",
-      "done": "Two Khamsat listings are live: the voice receptionist and the Excel dashboard. One Nafezly bid was placed at 04:19 today and one slot is open.",
-      "blocked_on": "Nothing external",
-      "open": "A five minute poll is running for new Nafezly posts that clear the gates."
-    },
-    {
-      "name": "Competitions",
-      "state": "Mixed",
-      "done": "Codegeist entry is submitted and live on Devpost.",
-      "blocked_on": "Open Agentic Web has five drafts and no submitted entry yet. Hack-Nation is still pending host approval.",
-      "open": "The Open Agentic Web entry needs a demo video in his voice, which is the missing piece."
-    },
-    {
-      "name": "Security and accounts",
-      "state": "Closed except one confirmation",
-      "done": "An API key was committed to a public repo early this morning. The key has been revoked and Google rejects it, the file is deleted from the branch, and no other credential was touched.",
-      "blocked_on": "Google has not yet sent the deletion confirmation. Until it does, that item stays open.",
-      "open": "The history rewrite was dropped by his decision, so the revoked string stays visible in an old commit. That is recorded, not pending."
+      "lane": "المطاعم والجيم والصالونات",
+      "state": "ديمو بوت واتساب واحد بيخدمهم كلهم."
     }
   ],
+  "done": [
+    "صفحة مساعد العيادة الصوتي شغالة على the5vs-clinic-app.vercel.app/clinic/ وبتفتح من غير أي مفتاح",
+    "صفحة المساعد الصوتي الشخصي شغالة على the5vs-clinic-app.vercel.app/me/",
+    "تطبيق Baton اتسلّم في Codegeist على Devpost",
+    "إعلانين على خمسات شغالين: مساعد الاستقبال الصوتي، وداشبورد إكسل"
+  ],
+  "blocked": [
+    {
+      "item": "الاستضافة المدفوعة",
+      "on": "قرار محمد — مفيش ميزانية قبل أول عميل"
+    },
+    {
+      "item": "رقم تليفون حقيقي للمساعد",
+      "on": "رقم أمريكي مدفوع أو ورق مصري، مش متاح دلوقتي"
+    },
+    {
+      "item": "توكنز Gemini المؤقتة",
+      "on": "مش مفعّلة على المفتاح المجاني، بنستخدم مسار /api/session"
+    }
+  ],
+  "needs_decision": [
+    "الاستضافة: مجاني على فيرسل ولا مدفوع؟",
+    "الصوت يفضل في العرض ولا لأ؟",
+    "متابعة عميل العيادة: مين يبعت الرسالة التانية وإمتى؟"
+  ],
   "deadlines": [
-    { "what": "DevFest Cairo, at the GrEEK Campus", "when_local": "19 December 2026", "note": "No registration on record" },
-    { "what": "Codegeist submission closes", "when_local": "22 December 2026, 22:00 Cairo", "note": "Entry already submitted" },
-    { "what": "Open Agentic Web Challenge closes", "when_local": "11 January 2027, 18:00 Cairo", "note": "Five drafts, nothing submitted" },
-    { "what": "Frontier Security Hackathon, 48 hours online", "when_local": "15-17 January 2027", "note": "Not entered" }
+    {
+      "what": "Codegeist (Atlassian) — فيديو التطبيق",
+      "when": "2026-12-22T22:00:00+02:00",
+      "status": "التطبيق متسلّم، الفيديو لسه"
+    },
+    {
+      "what": "AlphaNova Cycle 3",
+      "when": "2027-01-01T00:00:00+02:00",
+      "status": "مفتوح"
+    },
+    {
+      "what": "Open Agentic Web (Devpost)",
+      "when": "2027-01-11T18:00:00+02:00",
+      "status": "مفتوح"
+    }
   ],
-  "needs_his_decision": [
-    "A free Cloudflare account as the deploy target that can hold a secret for the client-facing version.",
-    "Whether the Open Agentic Web entry gets the demo video recorded in his voice."
-  ],
-  "rules_for_this_file": "Public file. No client names, no personal data, no keys or credentials, no other company's prices. Rewritten from verified checks only."
+  "first_client": "لسه مفيش عميل بيدفع. أول عميل هو الأولوية الأولى.",
+  "price": "مفيش سعر في الملف ده. أي سعر بيتقال من شيت الأسعار المعتمد وبس، وبيتأكد قبل ما يتبعت لأي حد."
 }
