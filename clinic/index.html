@@ -90,7 +90,6 @@
 </main>
 <footer id="foot">عرض تجريبي من the5vs. العيادة والأسعار والمواعيد كلها وهمية للعرض فقط، وليست عيادة حقيقية.</footer>
 
-<script src="key.js"></script>
 <script>
 /* ============================================================
    Clinic voice receptionist — Gemini Live, browser only.
@@ -419,15 +418,21 @@ function storedKey() {
   try { return (localStorage.getItem('gemini_key') || '').trim(); } catch (e) { return ''; }
 }
 
-function fileKey() {
-  try { return String(window.__GK || '').trim(); } catch (e) { return ''; }
+let fileKeyCache;
+async function fileKey() {
+  if (fileKeyCache !== undefined) return fileKeyCache;
+  try {
+    const r = await fetch('key.txt', { cache: 'no-store' });
+    fileKeyCache = r.ok ? (await r.text()).trim() : '';
+  } catch (e) { fileKeyCache = ''; }
+  return fileKeyCache;
 }
 
 async function getAuth() {
   const q = params.get('key');
   if (q) return { param: 'key', value: q.trim() };
-  const fk = fileKey();
-  if (fk) return { param: 'key', value: fk };   // key.js: the visitor never sees a prompt
+  const fk = await fileKey();
+  if (fk) return { param: 'key', value: fk };   // key.txt: the visitor never sees a prompt
   if (tokenCache && Date.now() - tokenCache.at < 90000) return tokenCache;
   const sk = storedKey();
   const t0 = performance.now();
@@ -632,7 +637,7 @@ $('typeForm').addEventListener('submit', async (e) => {
 
 /* first run: is there a token route, or does the caller need to paste a key? */
 (async function boot() {
-  if (fileKey()) { hideSetup(); return; }   // key lives in key.js, nothing to ask
+  if (await fileKey()) { hideSetup(); return; }   // key lives in key.txt, nothing to ask
   const before = tokenCache;
   prefetchToken();
   await new Promise((r) => setTimeout(r, 1200));
