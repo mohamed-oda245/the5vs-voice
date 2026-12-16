@@ -1,0 +1,12 @@
+{
+  "name": "the5vs-voice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clinic voice receptionist page (Gemini Live, one file), its status file, and the prompt and page contract tests",
+  "scripts": {
+    "test": "node test/prompt.test.js && node test/page.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
