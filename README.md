@@ -1,5 +1,7 @@
 # the5vs-voice
 
+[![tests](https://github.com/mohamed-oda245/the5vs-voice/actions/workflows/tests.yml/badge.svg)](https://github.com/mohamed-oda245/the5vs-voice/actions/workflows/tests.yml)
+
 A clinic receptionist that answers the phone in Egyptian Arabic. One HTML page, one token endpoint, no build step.
 
 Live demo: https://the5vs-clinic-app.vercel.app/clinic/ (opens without a key; the page fetches its own short-lived token)
@@ -46,7 +48,7 @@ The assistant takes a first name, a mobile number, a procedure, and a day and ti
 npm test
 ```
 
-11 checks, 0 fail, as of 19 December 2026. The suites read the page itself, so they catch a prompt edit that drops a rule a caller depends on. If a check fails, fix the prompt or argue that the check is wrong. Deleting the check to go green is the one thing the test README forbids.
+Two suites, 23 prompt checks and 11 page checks, 34 in all, all passing as of 20 December 2026, and the workflow in `.github/workflows/tests.yml` runs both on every push. The suites read the page itself, so they catch a prompt edit that drops a rule a caller depends on. If a check fails, fix the prompt or argue that the check is wrong. Deleting the check to go green is the one thing the test README forbids.
 
 ## What this does not do
 
